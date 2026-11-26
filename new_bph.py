@@ -215,6 +215,129 @@ class Hamiltonian:
             R_thetas = np.array(self.R_thetas())
         return [self.Va(R_theta) for R_theta in R_thetas]
         
+# Morse potential parameters (atomic units)
+CM1 = 219474.63
+M_MORSE = 20953.89282
+D_x = 5892 / CM1
+O_x = 159.1 / CM1
+D_a = 8284 / CM1
+O_a = 117.5 / CM1
+V_SH = 0.07917
+R_X_EQ = 5.83
+R_A_EQ = 6.86
+ALPHA_X = 0.5 * O_x * np.sqrt((2 * M_MORSE / D_x))
+ALPHA_A = 0.5 * O_a * np.sqrt((2 * M_MORSE / D_a))
+
+
+def morse(D, alpha, R_eq, V_shift, R):
+    """
+    Morse potential: D * (exp(-alpha * (R - R_eq)) - 1)^2 - D + V_shift
+    """
+    return D * (np.exp(-alpha * (R - R_eq)) - 1.0) ** 2 - D + V_shift
+
+
+class HamiltonianMorse(Hamiltonian):
+    """
+    Hamiltonian class for a quantum system with Morse potentials:
+
+    Vx(R) = D_x * (exp(-alpha_x * (R - R_x)) - 1)^2 - D_x
+    Va(R) = D_a * (exp(-alpha_a * (R - R_a)) - 1)^2 - D_a + V_sh
+
+    Same arrowhead 4x4 structure as the parent Hamiltonian class:
+
+    |‾                                                  ‾|
+    |    hbar*omega + Σ Vx(i)  tdm01   tdm02    tdm03    |
+    |    tdm01                 V_e(i)  0        0        |
+    |    tdm02                 0       V_e(i+1) 0        |
+    |    tdm03                 0       0        V_e(i+2) |
+    |_                                                  _|
+
+    where V_e(i) = Σ Vx + Va(i) - Vx(i) at coordinate i.
+    """
+    def __init__(self, omega, R_0, d, theta_range,
+                 D_x=D_x, O_x=O_x, R_x=R_X_EQ,
+                 D_a=D_a, O_a=O_a, R_a=R_A_EQ, V_sh=V_SH,
+                 M=M_MORSE, cm1=CM1):
+        """
+        Initialize the Morse Hamiltonian with parameters.
+
+        Parameters:
+        omega (float): Angular frequency of the oscillator
+        R_0: Center point of the circle
+        d (float): Radius of the circle
+        theta_range (list): List of angles for which the Hamiltonian is calculated
+        D_x, O_x, R_x: Dissociation energy, harmonic frequency and equilibrium
+            distance of the Vx Morse potential (in cm^-1 / atomic units)
+        D_a, O_a, R_a: Same for the Va Morse potential
+        V_sh (float): Constant shift added to Va
+        M (float): Reduced mass used to compute the Morse alpha parameters
+        cm1 (float): Conversion factor from cm^-1 to atomic units
+        """
+        # Parent __init__ params aVx, aVa, x_shift, c_const are unused for Morse
+        super().__init__(omega, 0.0, 0.0, 0.0, 0.0, R_0, d, theta_range)
+        self.D_x = D_x
+        self.O_x = O_x
+        self.R_x = R_x
+        self.D_a = D_a
+        self.O_a = O_a
+        self.R_a = R_a
+        self.V_sh = V_sh
+        self.M = M
+        self.cm1 = cm1
+        self.alpha_x = 0.5 * O_x * np.sqrt((2 * M / D_x))
+        self.alpha_a = 0.5 * O_a * np.sqrt((2 * M / D_a))
+
+    def V_x(self, R):
+        """
+        Returns the Morse potential Vx for a single bond distance R.
+
+        Parameters:
+        R (float): Bond distance (one component of an R_theta vector)
+
+        Returns:
+        float: The potential Vx
+        """
+        return morse(self.D_x, self.alpha_x, self.R_x, 0.0, R)
+
+    def V_a(self, R):
+        """
+        Returns the Morse potential Va for a single bond distance R.
+
+        Parameters:
+        R (float): Bond distance (one component of an R_theta vector)
+
+        Returns:
+        float: The potential Va
+        """
+        return morse(self.D_a, self.alpha_a, self.R_a, self.V_sh, R)
+
+    def Vx(self, R_theta_1d_array):
+        """
+        Returns the potential array Vx for an array of R_theta vectors,
+        evaluated component-wise on each bond distance.
+
+        Parameters:
+        R_theta_1d_array (numpy.ndarray): A 3D vector orthogonal to the x=y=z line
+
+        Returns:
+        list: An array of the components of the potential Vx
+        """
+        return [self.V_x(R_theta_1d_array[i]) for i in range(len(R_theta_1d_array))]
+
+    def Va(self, R_theta_1d_array):
+        """
+        Returns the potential array Va for an array of R_theta vectors,
+        evaluated component-wise on each bond distance.
+
+        Parameters:
+        R_theta_1d_array (numpy.ndarray): A 3D vector orthogonal to the x=y=z line
+
+        Returns:
+        list: An array of the components of the potential Va
+        """
+        return [self.V_a(R_theta_1d_array[i]) for i in range(len(R_theta_1d_array))]
+
+
 class HamiltinianControlledByParameter_dOrThetaRange(Hamiltonian):
     """
     Hamiltonian controlled by parameter d or theta range

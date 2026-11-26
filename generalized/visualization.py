@@ -2,7 +2,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
-from matplotlib.cm import get_cmap
+try:
+    from matplotlib.cm import get_cmap
+except ImportError:
+    from matplotlib import colormaps
+    def get_cmap(name):
+        return colormaps[name]
 
 def plot_vectors_3d(R_0, R, figsize=(10, 8), show_legend=True):
     """

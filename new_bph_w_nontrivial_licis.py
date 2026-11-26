@@ -402,11 +402,6 @@ def compute_berry_phase(eigvectors_all, theta_vals, output_dir=None):
     tau_flat_indices = np.argsort(tau_imag_sum.flatten())[-5:]
     gamma_flat_indices = np.argsort(gamma_final_abs.flatten())[-5:]
     
-    print("\nTop 5 contributors to tau (imaginary part sum):")
-    for idx in tau_flat_indices[::-1]:
-        n, m = np.unravel_index(idx, tau_imag_sum.shape)
-        print(f"  Tau[{n+1},{m+1}]: Sum of abs(imag) = {tau_imag_sum[n,m]:.8f}, Final value = {np.imag(tau[n,m,-1]):.8f}")
-        print(f"                   Sum of abs(imag) / π = {tau_imag_sum[n,m]/np.pi:.8f}π, Final value / π = {np.imag(tau[n,m,-1])/np.pi:.8f}π")
     
     print("\nTop 5 contributors to gamma (final values):")
     for idx in gamma_flat_indices[::-1]:
@@ -514,13 +509,11 @@ def compute_berry_phase(eigvectors_all, theta_vals, output_dir=None):
         
         # Check eigenvector continuity
         continuity_data = []
-        print("\nEigenvector continuity (should be ~1):")
+        #print("\nEigenvector continuity (should be ~1):")
         for i in range(1, N):
             for n in range(M):
                 overlap = np.abs(np.vdot(eigvectors_all[i - 1, :, n], eigvectors_all[i, :, n]))
                 continuity_data.append((i, n, overlap))
-                if overlap < 0.9:  # Only print problematic overlaps
-                    print(f"  Overlap between θ_{i-1} and θ_{i} for state {n+1}: {overlap:.6f}")
         
         # Plot continuity data
         plt.figure(figsize=(12, 6))
@@ -567,7 +560,7 @@ def save_and__visalize_va_and_vx(npy_dir, Hamiltonians, Va_values, Vx_values, th
     plt.legend()
     plt.tight_layout()
     plt.savefig(f'{plot_dir}/Va_components.png')
-    print("Va plots saved to figures directory.")
+    #print("Va plots saved to figures directory.")
     plt.close()
 
     #plot Vx potential components
@@ -581,7 +574,7 @@ def save_and__visalize_va_and_vx(npy_dir, Hamiltonians, Va_values, Vx_values, th
     plt.legend()
     plt.tight_layout()
     plt.savefig(f'{plot_dir}/Vx_components.png')
-    print("Vx plots saved to figures directory.")
+    #print("Vx plots saved to figures directory.")
     plt.close()
 
 def main(d, aVx, aVa, c_const, x_shift, theta_min, theta_max, omega, num_points, R_0, OUT_DIR):
@@ -656,18 +649,6 @@ def main(d, aVx, aVa, c_const, x_shift, theta_min, theta_max, omega, num_points,
             n, m = np.unravel_index(idx, gamma_final_abs.shape)
             f.write(f"  Gamma[{n+1},{m+1}]: Final value = {gamma[n,m,-1]:.6f}\n")
         
-        # Add information about the eigenvector continuity
-        f.write("\nEigenvector continuity summary:\n")
-        continuity_issues = 0
-        for i in range(1, len(theta_vals)):
-            for n in range(gamma.shape[0]):
-                overlap = np.abs(np.vdot(eigvecs[i-1,:,n], eigvecs[i,:,n]))
-                if overlap < 0.9:
-                    f.write(f"  Low overlap between θ_{i-1} and θ_{i} for state {n+1}: {overlap:.6f}\n")
-                    continuity_issues += 1
-        
-        if continuity_issues == 0:
-            f.write("  No significant continuity issues detected.\n")
         f.write("===========================================\n")
         f.write("===========================================\n")
         f.write("\n")
